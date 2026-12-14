@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao+Looped:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  body { text-align: center; font-family: "Noto Sans Lao Looped", sans-serif;
+    background: #fff7ed; color: #333; margin: 0; padding: 8px; }
+  h1 { font-size: 28px; margin: 4px 0 10px; }
+  button, input, select { font-family: inherit; font-size: 20px; border-radius: 12px; }
+  button { background: #d9432f; color: white; border: 2px solid #d9432f;
+    padding: 8px 22px; margin: 4px; cursor: pointer; }
+  input, select { padding: 8px; border: 1px solid #ccc; margin: 4px; }
+  input { width: 160px; }
+  select { background: white; color: #333; }
+  #menu button { background: white; color: #d9432f; width: 110px; padding: 6px 0; font-size: 18px; }
+  #menu button.on { background: #d9432f; color: white; }
+  #card { background: white; max-width: 700px; height: 50vh; margin: 14px auto;
+    border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    white-space: pre-line; line-height: 1.3;
+    font-family: Arial, "Noto Sans Lao Looped", sans-serif; }
+  #myList button { background: white; color: #333; border: 1px solid #ccc; }
+  #lib { position: fixed; inset: 0; background: #fff7ed; overflow: auto; padding: 8px; }
+  #lib .item { background: white; color: #333; border: 1px solid #ccc; min-width: 70px;
+    font-size: 32px; font-family: Arial, sans-serif; }
+  #lib .big { font: 22vh Arial, sans-serif; }
+  #lib img { display: block; margin: 8px auto; max-width: 90%; max-height: 40vh; }
+  #lib { box-sizing: border-box; padding: 16px max(12px, calc(50% - 380px)); }
+  #lib h1 { color: #d9432f; font-size: 40px; }
+  /* การ์ดตัวอักษรสีพาสเทล */
+  #lib .item { width: 100px; height: 90px; padding: 0; margin: 7px;
+    border: none; border-radius: 20px; font-size: 38px;
+    background: #ffe0db; box-shadow: 0 5px 0 rgba(0,0,0,0.12); transition: transform 0.15s; }
+  #lib .item:nth-child(4n+1) { background: #fff0b8; }
+  #lib .item:nth-child(4n+2) { background: #d8f1d0; }
+  #lib .item:nth-child(4n+3) { background: #d6eaff; }
+  /* หน้าตัวใหญ่ */
+  #lib .big { background: white; max-width: 500px; margin: 12px auto;
+    padding: 20px; border-radius: 30px; border: 6px solid #ffd2c9; }
+  #lib .item:hover { background: #d9432f; color: white; transform: translateY(-5px) scale(1.15); }
+  #lib .item.on { outline: 4px solid #d9432f; }
+  h1 { color: #d9432f; }
+  #card { border: 6px solid #ffd2c9; border-radius: 30px; }
+  button { box-shadow: 0 4px 0 rgba(0,0,0,0.12); }
+  button:active { transform: translateY(3px); box-shadow: none; }
+  #card, #lib .item, #lib .big, select { font-family: Andika, "Noto Sans Lao Looped", sans-serif; }
+  @media (max-width: 600px) { #card { height: 32vh; } #menu button { width: 31%; } }
+</style>
+</head>
+<body>
+  <h1>ຝຶກອ່ານພິນອິນ</h1>
+  <div style="display:inline-block; margin:0 0 12px; padding:8px 22px; border-radius:30px;
+    background:#fff0b8; border:3px solid #d9432f; font-size:18px">
+    ⭐ ສ້າງໂດຍ <b style="color:#d9432f">palo lodchana silaphet 安娜老师</b>
+  </div>
+  <div id="menu"></div>
+  <div id="card"></div>
+  <button onclick="randomItem()">ສຸ່ມ</button>
+  <div id="form"></div>
+  <div id="myList" hidden></div>
+
+  <div id="lib" hidden></div>
+
+<script>
+const allSm = "b p m f d t n l g k h j q x zh ch sh r z c s y w".split(" ");
+const pages = {
+  pinyin: { name: "ສຸ່ມອ່ານ", key: "myWords", items: [] },
+  word: { name: "生词", key: "my_word", items: [] },
+  sm: { name: "声母", key: "my_sm", items: [] },
+  ym: { name: "韵母", key: "my_ym", items: [] },
+  tone: { name: "声调", key: "my_tone", items: [] },
+  pd: { name: "拼读", key: "my_pd", items: [] }
+};
+// สระผสมที่ใช้เฉพาะตอนประกอบคำในหน้า 拼读
+const moreFinals = "ia ua uo uai ian uan üan iao iang uang iong".split(" ");
+const marks = { a: "āáǎà", o: "ōóǒò", e: "ēéěè", i: "īíǐì", u: "ūúǔù", "ü": "ǖǘǚǜ" };
+let current = "pinyin";
+
+const $ = id => document.getElementById(id);
+
+function getSaved() {
+  try { return JSON.parse(localStorage.getItem(pages[current].key)) || []; }
+  catch (e) { return []; }
+}
+
+function setSaved(list) {
+  try { localStorage.setItem(pages[current].key, JSON.stringify(list)); }
+  catch (e) { alert("ບັນທຶກບໍ່ໄດ້"); }
+  showList();
+}
+
+function show(text) {
+  const card = $("card");
+  card.textContent = text;
+  let size = "min(38vh, 25vw)";
+  if (current === "word") size = "min(11vh, 11vw)";
+  else if (current === "pd" || text.length > 4) size = "min(11vh, 8vw)";
+  card.style.fontSize = size;
+}
+
+function randomItem() {
+  const all = pages[current].items.concat(getSaved());
+  const others = all.filter(x => x !== $("card").textContent);
+  const from = others.length ? others : all;
+  show(from[Math.floor(Math.random() * from.length)] || "");
+}
+
+// ประกอบ 声母 + 韵母 + วรรณยุกต์
+function combine(sm, ym, tone) {
+  let v = ym;
+  if (["j", "q", "x", "y"].includes(sm)) v = v.replace("ü", "u");
+  let s = sm + v;
+  if (tone === 0) return s; // เสียงเบา ไม่มีเครื่องหมาย
+  // ลำดับ: a, e ก่อน / ou ใส่ที่ o / นอกนั้นใส่สระตัวท้าย
+  let pos = s.search(/[ae]/);
+  if (pos < 0) pos = s.indexOf("ou");
+  if (pos < 0) {
+    for (let i = s.length - 1; i >= 0; i--) {
+      if (marks[s[i]]) { pos = i; break; }
+    }
+  }
+  if (pos < 0) return s;
+  return s.slice(0, pos) + marks[s[pos]][tone - 1] + s.slice(pos + 1);
+}
+
+function builtWord() {
+  const tone = Number($("selTone").value);
+  if (current === "tone") {
+    const v = document.querySelector("#form input").value.trim().toLowerCase().replace("v", "ü");
+    return combine("", v, tone);
+  }
+  const sm = $("selSm").value, ym = $("selYm").value;
+  return sm + " + " + ym + " → " + combine(sm, ym, tone);
+}
+
+function options(list) {
+  return list.map(x => "<option>" + x + "</option>").join("");
+}
+
+function openPage(id) {
+  current = id;
+  document.querySelectorAll("#menu button").forEach(b => b.className = b.dataset.id === id ? "on" : "");
+  let fields;
+  if (id === "pd") {
+    fields = '<select id="selSm" aria-label="声母">' + options([...new Set(allSm.concat(getList("my_sm")))]) + '</select> + ' +
+      '<select id="selYm" aria-label="韵母">' + options([...new Set("a o e i u ü ai ei ui ao ou iu ie üe er an en in un ün ang eng ing ong".split(" ").concat(moreFinals, getList("my_ym")))]) + '</select>' +
+      '<select id="selTone" aria-label="声调">' +
+      [1, 2, 3, 4].map(n => '<option value="' + n + '">ສຽງ ' + n + '</option>').join("") +
+      '<option value="0">ສຽງເບົາ</option></select>';
+  } else if (id === "tone") {
+    fields = '<input placeholder="a"><select id="selTone">' +
+      [1, 2, 3, 4].map(n => '<option value="' + n + '">ສຽງ ' + n + '</option>').join("") +
+      '</select>';
+  } else {
+    const hints = id === "word" ? ["ຕົວຈີນ", "ພິນອິນ", "ຄຳແປລາວ"] : [""];
+    fields = hints.map(h => '<input placeholder="' + h + '">').join("");
+  }
+  $("form").innerHTML = fields +
+    '<br><button onclick="addWord()">ເພີ່ມ</button><button onclick="toggleList()">ລຶບຄຳ</button><button onclick="libMenu()">ຄັງຄຳ</button>';
+  // เลือกแล้วแสดงตัวอย่างบนการ์ดทันที
+  document.querySelectorAll("#form select").forEach(s => s.onchange = () => show(builtWord()));
+  $("myList").hidden = true;
+  showList();
+  show(pages[id].items.concat(getSaved())[0] || "");
+}
+
+function addWord() {
+  let word;
+  const boxes = [...document.querySelectorAll("#form input")];
+  if (current === "pd" || current === "tone") {
+    if (current === "tone" && !boxes[0].value.trim()) return;
+    word = builtWord();
+  } else {
+    const values = boxes.map(b => b.value.trim());
+    if (values.some(v => v === "")) return;
+    word = values.join("\n");
+  }
+  show(word);
+  if (pages[current].items.concat(getSaved()).includes(word)) { alert("ມີຄຳນີ້ຢູ່ແລ້ວ"); return; }
+  setSaved(getSaved().concat(word));
+  boxes.forEach(b => b.value = "");
+}
+
+function toggleList() {
+  $("myList").hidden = !$("myList").hidden;
+  $("myList").scrollIntoView({ block: "nearest" });
+}
+
+function showList() {
+  const list = getSaved();
+  $("myList").textContent = list.length ? "" : "ຍັງບໍ່ມີຄຳທີ່ເພີ່ມ";
+  list.forEach((word, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = word.replace(/\n/g, " ") + " ✕";
+    btn.onclick = () => {
+      if (!confirm("ລຶບ " + word.replace(/\n/g, " ") + " ບໍ?")) return;
+      list.splice(i, 1);
+      setSaved(list);
+    };
+    $("myList").appendChild(btn);
+  });
+}
+
+for (const id in pages) {
+  const btn = document.createElement("button");
+  btn.textContent = pages[id].name;
+  btn.dataset.id = id;
+  btn.onclick = () => openPage(id);
+  $("menu").appendChild(btn);
+}
+openPage("pinyin");
+
+// ===== ຄັງຄຳ: ส่วนแยกต่างหาก ไม่ยุ่งกับหน้าหลัก =====
+function getList(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || []; }
+  catch (e) { return []; }
+}
+
+function add(tag, text, action, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text || "";
+  if (action) e.onclick = action;
+  if (cls) e.className = cls;
+  $("lib").appendChild(e);
+  return e;
+}
+
+function newPage(title, back) {
+  $("lib").hidden = false;
+  $("lib").textContent = "";
+  $("lib").scrollTop = 0;
+  add("button", "← ກັບຄືນ", back);
+  add("h1", title);
+}
+
+function libMenu() {
+  newPage("ຄັງຄຳ", () => $("lib").hidden = true);
+  ["sm", "ym", "tone"].forEach(id => add("button", pages[id].name, () => libPage(id)));
+}
+
+function libPage(id) {
+  newPage(pages[id].name, libMenu);
+  // ชุดครบสำหรับคลัง (ไม่กระทบหน้าหลัก)
+  const full = {
+    sm: allSm,
+    ym: "a o e i u ü ai ei ui ao ou iu ie üe er an en in un ün ang eng ing ong".split(" "),
+    tone: "ā á ǎ à ō ó ǒ ò ē é ě è ī í ǐ ì ū ú ǔ ù ǖ ǘ ǚ ǜ".split(" ")
+  };
+  const base = full[id];
+  [...new Set(base.concat(getList(pages[id].key)))].forEach(word =>
+    add("button", word, () => detail(id, word), "item"));
+}
+
+// กดตัวไหน เปิดตัวนั้นใหญ่ๆ (声母 ใส่รูปได้)
+function detail(id, word) {
+  newPage(pages[id].name, () => libPage(id));
+  add("div", word, null, "big");
+  if (id !== "sm") return;
+  let data = null;
+  try { data = localStorage.getItem("sm_img_" + word); } catch (e) {}
+  if (data) add("img").src = data;
+  add("button", "ໃສ່ຮູບ", () => pickImage(word));
+  if (data) add("button", "ລຶບຮູບ", () => {
+    if (!confirm("ລຶບຮູບບໍ?")) return;
+    localStorage.removeItem("sm_img_" + word);
+    detail(id, word);
+  });
+}
+
+function pickImage(word) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = () => {
+    const img = new Image();
+    img.onload = () => {
+      // ย่อรูปก่อนเก็บ
+      const scale = Math.min(1, 400 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      const g = c.getContext("2d");
+      g.fillStyle = "white";
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      try { localStorage.setItem("sm_img_" + word, c.toDataURL("image/jpeg", 0.8)); }
+      catch (e) { alert("ບັນທຶກຮູບບໍ່ໄດ້"); }
+      detail("sm", word);
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(input.files[0]);
+  };
+  input.click();
+}
+</script>
+</body>
+</html>
